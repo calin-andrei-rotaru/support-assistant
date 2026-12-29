@@ -227,6 +227,19 @@ def test_long_text_while_searching_does_not_lose_the_draft(kb):
     assert client.calls[2]["format"]["properties"]["reply"]["maxLength"] == 900
 
 
+def test_tool_call_cut_in_half_gets_more_room(kb):
+    class Cut(ScriptedOllama):
+        def chat(self, **request):
+            if request["options"]["num_predict"] == 120 and not self.calls:
+                self.calls.append(request)
+                self.replies = [None, *self.replies]
+                raise ollama.ResponseError("invalid tool call arguments: unexpected end of JSON input", 500)
+            return super().chat(**request)
+    client = Cut(OPENS, DONE, {"role": "assistant", "content": final()["content"][0]["text"]})
+    assert OllamaAgent(kb, client).draft("VPN", "sites").source == "ai"
+    assert client.calls[1]["options"]["num_predict"] == 800
+
+
 def test_quote_stopped_by_the_limit_keeps_whole_sentences(kb):
     real = kb.documents["KB-101"].body[:290].rsplit(" ", 1)[0]
     draft, _ = local(kb, OPENS, DONE, final(citations=[{"document_id": "KB-101", "quote": (real + " brok").ljust(300, "x")}]))

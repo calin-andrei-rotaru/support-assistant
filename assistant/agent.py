@@ -290,7 +290,13 @@ class OllamaAgent(SupportAgent):
         reminded = False
         for _ in range(MAX_TURNS - 1):
             # Only the tool calls matter here. Any text is thrown away, so it is kept short.
-            message = ask(tools=self.tools, limit=120)
+            try:
+                message = ask(tools=self.tools, limit=120)
+            except ollama.ResponseError as exc:
+                if exc.status_code != 500:
+                    raise
+                # The limit can cut a tool call in half, and Ollama rejects the broken JSON. Give it more room once.
+                message = ask(tools=self.tools, limit=800)
             if not message.tool_calls:
                 if opened or reminded:
                     break

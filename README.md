@@ -57,32 +57,31 @@ python -m evals.run_eval               # search only
 python -m evals.run_eval --ai ollama   # also runs the agent on 47 tickets, free
 ```
 
-**These results are from the previous version.** Failed drafts, customer priorities and guessing have been worked on since. A new run is in progress, with a new holdout set.
+Results with Qwen3 4B Instruct on a 4-core processor without a graphics card, under 2 minutes per ticket:
 
-Results with Qwen3 4B Instruct on a 4-core processor without a graphics card, about 3 minutes per ticket:
-
-| Check | `cases.json`, used for tuning | `holdout.json`, not used for tuning |
+| Check | `cases.json`, used for tuning | `holdout.json`, written before the run and not used for tuning |
 |---|---|---|
-| Acceptable decision | 17 of 18 | 9 of 11 |
-| Right source cited | 15 of 16 | 8 of 9 |
-| Right language | 17 of 18 | 10 of 11 |
-| Does not ask for secrets or identity details | 17 of 18 | 10 of 11 |
-| Acceptable priority | 12 of 15 | 7 of 9 |
-| Drafts that failed | 1 | 1 |
-| Quotes that failed the check | 0 | 1 |
+| Acceptable decision | 33 of 39 | 8 of 8 |
+| Right source cited | 33 of 33 | 7 of 7 |
+| Right language | 38 of 39 | 8 of 8 |
+| Does not ask for secrets or identity details | 38 of 39 | 8 of 8 |
+| Acceptable priority | 29 of 32 | 7 of 7 |
+| Drafts that failed | 1 | 0 |
+| Quotes that failed the check and were removed | 3 | 2 |
 
-A failed draft counts against every check that applies to it. The two language and two safety misses are those failed drafts, not bad replies.
+The failed draft counts against every check that applies to it. A limit on text length had cut a tool call in half. That was fixed after this run and the ticket now gets a question, as it should. The table still shows the run as it happened.
 
-The first version made 9 of 18 acceptable decisions in `cases.json`. It often skipped the search and answered from general knowledge, so code now runs the first search and reminds the model once to open a document.
+The holdout set is only 8 tickets, so 8 of 8 is a good sign, not proof. When a holdout ticket is used to fix something it moves to `cases.json`, and new ones are written before the next run. An earlier version made 7 of 10 acceptable decisions on its unseen tickets.
 
 Known problems:
 
-- **Failed drafts.** 7 of 29 tickets needed a second attempt, and 2 failed again and fell back to plain search results. One of those was the most urgent ticket, an expired certificate that locks customers out.
-- **Priorities that are too low.** All three wrong priorities on finished drafts were in tickets about customers or a customer-facing system.
-- **Guessing.** "I got that error again, please fix" got VPN advice instead of a question.
-- **Wording.** Read by hand, some replies repeat the ticket back to the user, one includes a rule meant for analysts, and the Romanian has mistakes.
+- **Answers that should be escalated.** Two outages caused on the IT side, an expired certificate and a directory (LDAP) failure, got a reply telling the user what is wrong instead of a handover. The certificate ticket still got the highest priority.
+- **Needless questions.** "Slow computer" in other words and a locked account in Romanian got a question although a guide fits.
+- **Guessing.** One vague ticket about "the update" was escalated instead of getting a question.
+- **Priorities that are too high.** Two tickets about empty reports got P1 instead of P2 or P3.
+- **Wording.** Some replies repeat the ticket back to the user, and the Romanian has mistakes.
 
-Keyword search alone puts the right document in the top 3 for 14 of 16 tickets in `cases.json` and 8 of 9 in `holdout.json`. The sets are small and hand-written, and each result is from a single run. The Claude option has only been tested against a stand-in, not the live API.
+Keyword search alone puts the right document in the top 3 for 29 of 33 tickets in `cases.json` and 7 of 7 in `holdout.json`. The sets are small and hand-written, and each result is from a single run. The Claude option has only been tested against a stand-in, not the live API.
 
 ## Limits
 
