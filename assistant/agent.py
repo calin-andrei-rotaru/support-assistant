@@ -230,9 +230,10 @@ class SupportAgent:
         if decision == "answer" and not valid:
             decision = "escalate"
             warnings.append("The draft had no verified source, so it was changed from answer to escalate.")
-        elif decision == "answer" and not any(self.kb.documents[c.document_id].user_steps for c in valid):
+        elif decision == "answer" and not all(self.kb.documents[c.document_id].user_steps for c in valid):
+            # Past incidents were fixed by IT. Quoting one to the user can claim that a fix is done when it is not.
             decision = "escalate"
-            warnings.append("No cited guide has steps for the user, so it was changed from answer to escalate.")
+            warnings.append("A cited document has no steps for the user, so it was changed from answer to escalate.")
         fields = model.model_dump() | {"decision": decision, "citations": valid}
         if OUTSIDERS.search(ticket):
             fields["affected"] = "customers"

@@ -40,7 +40,7 @@ On Windows PowerShell, run `$env:AI_PROVIDER = "ollama"` first, then `uvicorn ap
 
 ## Design decisions
 
-- **Every quote is checked by code.** A citation counts only if the agent opened that document and the quote is in it word for word. An "answer" with no verified source becomes "escalate". This proves the quote is real, not that the reply follows from it, so the human check still matters.
+- **Every quote is checked by code.** A citation counts only if the agent opened that document and the quote is in it word for word. An "answer" with no verified source, or one that quotes a past incident, becomes "escalate". This proves the quote is real, not that the reply follows from it, so the human check still matters.
 - **The agent cannot act.** Its tools only read, so a malicious ticket has nothing to trigger. Approving a reply stores it; nothing is sent.
 - **The model reports facts, code decides priority.** The model says what the ticket is about, who is affected and whether they can work. Code turns that into impact, urgency and priority. A problem that reaches customers is never low urgency, and a ticket that names nothing gets a question, not a guess.
 - **Text length is limited while the local model writes.** Small models can copy a whole document until they are cut off, which used to lose the draft.
@@ -69,13 +69,17 @@ Results with Qwen3 4B Instruct on a 4-core processor without a graphics card, un
 | Drafts that failed | 1 | 0 |
 | Quotes that failed the check and were removed | 3 | 2 |
 
-The failed draft counts against every check that applies to it. A limit on text length had cut a tool call in half. That was fixed after this run and the ticket now gets a question, as it should. The table still shows the run as it happened.
+The failed draft counts against every check that applies to it. A limit on text length had cut a tool call in half.
+
+Three misses were fixed after this run and checked one by one, so the table still shows the run as it happened:
+
+- The failed draft now gets a question, as it should.
+- An expired certificate and a directory (LDAP) failure were answered from a past incident. One reply said a fix was already in place when it was not. Code now escalates any answer that quotes a document without steps for the user.
 
 The holdout set is only 8 tickets, so 8 of 8 is a good sign, not proof. When a holdout ticket is used to fix something it moves to `cases.json`, and new ones are written before the next run. An earlier version made 7 of 10 acceptable decisions on its unseen tickets.
 
 Known problems:
 
-- **Answers that should be escalated.** Two outages caused on the IT side, an expired certificate and a directory (LDAP) failure, got a reply telling the user what is wrong instead of a handover. The certificate ticket still got the highest priority.
 - **Needless questions.** "Slow computer" in other words and a locked account in Romanian got a question although a guide fits.
 - **Guessing.** One vague ticket about "the update" was escalated instead of getting a question.
 - **Priorities that are too high.** Two tickets about empty reports got P1 instead of P2 or P3.

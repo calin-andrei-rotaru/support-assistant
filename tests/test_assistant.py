@@ -227,6 +227,13 @@ def test_long_text_while_searching_does_not_lose_the_draft(kb):
     assert client.calls[2]["format"]["properties"]["reply"]["maxLength"] == 900
 
 
+def test_answer_that_also_quotes_an_incident_is_escalated(kb):
+    quotes = [{"document_id": "KB-101", "quote": "Reconnecting after a DNS flush fixes most cases."},
+              {"document_id": "INC-2041", "quote": "the load step had no duplicate check"}]
+    draft, _ = run(tool("open_document", document_id="KB-101"), tool("open_document", document_id="INC-2041"), final(citations=quotes))
+    assert draft.decision == "escalate" and len(draft.citations) == 2 and draft.warnings
+
+
 def test_tool_call_cut_in_half_gets_more_room(kb):
     class Cut(ScriptedOllama):
         def chat(self, **request):
