@@ -14,7 +14,8 @@ def tool(name, **arguments):
 
 
 def final(**changes):
-    draft = {"decision": "answer", "category": "network", "affected": "one_person", "can_work": "no", "ticket_language": "English", "reply": "Please flush DNS.",
+    draft = {"decision": "answer", "category": "network", "about": "VPN",
+             "affected": "one_person", "can_work": "no", "ticket_language": "English", "reply": "Please flush DNS.",
              "internal_note": "Likely stale DNS.", "citations": [{"document_id": "KB-101", "quote": "Reconnecting after a DNS flush fixes most cases."}]}
     return {"stop_reason": "end_turn", "content": [{"type": "text", "text": json.dumps(draft | changes)}]}
 

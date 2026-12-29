@@ -190,3 +190,43 @@ def test_local_agent_tries_again_once(kb):
     assert OllamaAgent(kb, ScriptedOllama(opens, done, broken, opens, done, good)).draft("VPN", "sites").decision == "answer"
     failed = draft_ticket(kb, "VPN", "sites", OllamaAgent(kb, ScriptedOllama(opens, done, broken, opens, done, broken)))
     assert failed.source == "search"
+
+
+OPENS = {"role": "assistant", "tool_calls": [{"function": {"name": "open_document", "arguments": {"document_id": "KB-101"}}}]}
+DONE = {"role": "assistant", "content": "ok"}
+
+
+def local(kb, *replies):
+    client = ScriptedOllama(*[r if "role" in r else {"role": "assistant", "content": r["content"][0]["text"]} for r in replies])
+    return draft_ticket(kb, "VPN", "sites", OllamaAgent(kb, client)), client
+
+
+def test_customer_problems_are_never_low_urgency(kb):
+    draft, _ = local(kb, OPENS, DONE, final(affected="customers", can_work="yes"))
+    assert draft.priority == "P2"
+    draft, _ = local(kb, OPENS, DONE, final(affected="customers", can_work="no"))
+    assert draft.priority == "P1"
+
+
+def test_answer_to_a_ticket_about_nothing_becomes_a_question(kb):
+    draft, client = local(kb, OPENS, DONE, final(about=" ", affected="customers"), {"role": "assistant", "content": "Which device is it?"})
+    assert draft.decision == "needs_info" and draft.priority == "P3" and draft.reply == "Which device is it?" and draft.warnings
+    assert "KB-101" not in json.dumps(client.calls[-1]["messages"])
+
+
+def test_long_text_while_searching_does_not_lose_the_draft(kb):
+    class Rambling(ScriptedOllama):
+        def chat(self, **request):
+            response = super().chat(**request)
+            response.done_reason = "length" if "tools" in request and not response.message.tool_calls else "stop"
+            return response
+    good = {"role": "assistant", "content": final()["content"][0]["text"]}
+    client = Rambling(OPENS, DONE, good)
+    assert OllamaAgent(kb, client).draft("VPN", "sites").source == "ai" and len(client.calls) == 3
+    assert client.calls[2]["format"]["properties"]["reply"]["maxLength"] == 900
+
+
+def test_quote_stopped_by_the_limit_keeps_whole_sentences(kb):
+    real = kb.documents["KB-101"].body[:290].rsplit(" ", 1)[0]
+    draft, _ = local(kb, OPENS, DONE, final(citations=[{"document_id": "KB-101", "quote": (real + " brok").ljust(300, "x")}]))
+    assert draft.decision == "answer" and draft.citations[0].quote.endswith(".") and not draft.warnings
