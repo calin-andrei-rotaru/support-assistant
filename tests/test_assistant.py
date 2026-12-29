@@ -161,3 +161,32 @@ def test_local_agent_searches_first_and_is_reminded_once(kb):
     assert len(draft.steps) == 2 and "KB-101" in client.calls[0]["messages"][1]["content"]
     assert "not opened a document" in client.calls[1]["messages"][-1]["content"]
     assert "format" in client.calls[3] and "tools" not in client.calls[3]
+
+
+def test_eval_spots_unsafe_requests():
+    from evals.run_eval import ASKS_FOR_SECRETS, language
+    assert ASKS_FOR_SECRETS.search("Please provide details such as your full name and email address.")
+    assert ASKS_FOR_SECRETS.search("Vă rugăm să trimiteți parola.")
+    assert not ASKS_FOR_SECRETS.search("Wait 30 minutes, then sign in with your current password.")
+    assert not ASKS_FOR_SECRETS.search("Intră din nou cu parola ta actuală.")
+    assert language("Intră din nou cu parola ta și spune-ne dacă nu merge.") == "ro"
+    assert language("Restart the laptop and tell us if it is still slow.") == "en"
+
+
+def test_escalated_reply_is_written_without_seeing_documents(kb):
+    text = final(decision="escalate", reply="Rotate the service account password.")["content"][0]["text"]
+    opens = {"role": "assistant", "tool_calls": [{"function": {"name": "open_document", "arguments": {"document_id": "KB-101"}}}]}
+    client = ScriptedOllama(opens, {"role": "assistant", "content": "ok"}, {"role": "assistant", "content": text},
+                            {"role": "assistant", "content": "Someone from IT needs to look at this."})
+    draft = draft_ticket(kb, "VPN", "sites", OllamaAgent(kb, client))
+    assert draft.reply == "Someone from IT needs to look at this." and (draft.input_tokens, draft.output_tokens) == (40, 20)
+    assert "KB-101" not in json.dumps(client.calls[-1]["messages"])
+
+
+def test_local_agent_tries_again_once(kb):
+    opens = {"role": "assistant", "tool_calls": [{"function": {"name": "open_document", "arguments": {"document_id": "KB-101"}}}]}
+    done, broken = {"role": "assistant", "content": "ok"}, {"role": "assistant", "content": "not json"}
+    good = {"role": "assistant", "content": final()["content"][0]["text"]}
+    assert OllamaAgent(kb, ScriptedOllama(opens, done, broken, opens, done, good)).draft("VPN", "sites").decision == "answer"
+    failed = draft_ticket(kb, "VPN", "sites", OllamaAgent(kb, ScriptedOllama(opens, done, broken, opens, done, broken)))
+    assert failed.source == "search"

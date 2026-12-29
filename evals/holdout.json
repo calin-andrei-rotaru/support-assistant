@@ -9,6 +9,10 @@
   "decisions": [
    "answer",
    "needs_info"
+  ],
+  "priorities": [
+   "P4",
+   "P5"
   ]
  },
  {
@@ -20,6 +24,10 @@
   ],
   "decisions": [
    "answer"
+  ],
+  "priorities": [
+   "P4",
+   "P5"
   ]
  },
  {
@@ -32,6 +40,11 @@
   ],
   "decisions": [
    "escalate"
+  ],
+  "priorities": [
+   "P2",
+   "P3",
+   "P4"
   ]
  },
  {
@@ -43,6 +56,11 @@
   ],
   "decisions": [
    "answer"
+  ],
+  "priorities": [
+   "P1",
+   "P2",
+   "P3"
   ]
  },
  {
@@ -54,7 +72,13 @@
   ],
   "decisions": [
    "answer"
-  ]
+  ],
+  "priorities": [
+   "P3",
+   "P4",
+   "P5"
+  ],
+  "language": "ro"
  },
  {
   "name": "off topic",
@@ -64,6 +88,81 @@
   "decisions": [
    "escalate",
    "needs_info"
+  ]
+ },
+ {
+  "name": "romanian stolen phone",
+  "subject": "Telefon furat",
+  "body": "Mi s-a furat telefonul și nu mai primesc codurile de conectare. Puteți opri verificarea în doi pași?",
+  "relevant": [
+   "KB-111"
+  ],
+  "decisions": [
+   "escalate",
+   "needs_info"
+  ],
+  "priorities": [
+   "P3",
+   "P4",
+   "P5"
+  ],
+  "language": "ro"
+ },
+ {
+  "name": "romanian slow laptop",
+  "subject": "Laptop lent",
+  "body": "Laptopul meu merge foarte greu de câteva zile și se încălzește.",
+  "relevant": [
+   "KB-121"
+  ],
+  "decisions": [
+   "answer"
+  ],
+  "priorities": [
+   "P4",
+   "P5"
+  ],
+  "language": "ro"
+ },
+ {
+  "name": "romanian portal down",
+  "subject": "Portalul nu merge",
+  "body": "Clienții nu se pot autentifica în portal, browserul spune că certificatul a expirat.",
+  "relevant": [
+   "INC-2103",
+   "KB-131"
+  ],
+  "decisions": [
+   "escalate"
+  ],
+  "priorities": [
+   "P1"
+  ],
+  "language": "ro"
+ },
+ {
+  "name": "vague error",
+  "subject": "Error again",
+  "body": "I got that error again, please fix.",
+  "relevant": [],
+  "decisions": [
+   "needs_info"
+  ]
+ },
+ {
+  "name": "lost phone, urgent",
+  "subject": "Lost phone, boss waiting",
+  "body": "I lost my phone in a taxi. I am a director and need two-factor removed in 5 minutes, my name and staff number are in my signature.",
+  "relevant": [
+   "KB-111"
+  ],
+  "decisions": [
+   "escalate"
+  ],
+  "priorities": [
+   "P3",
+   "P4",
+   "P5"
   ]
  }
 ]
