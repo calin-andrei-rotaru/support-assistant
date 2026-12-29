@@ -227,7 +227,7 @@ def test_long_text_while_searching_does_not_lose_the_draft(kb):
     assert client.calls[2]["format"]["properties"]["reply"]["maxLength"] == 900
 
 
-def test_answer_that_also_quotes_an_incident_is_escalated(kb):
+def test_answer_that_also_quotes_an_incident_is_escalated(run):
     quotes = [{"document_id": "KB-101", "quote": "Reconnecting after a DNS flush fixes most cases."},
               {"document_id": "INC-2041", "quote": "the load step had no duplicate check"}]
     draft, _ = run(tool("open_document", document_id="KB-101"), tool("open_document", document_id="INC-2041"), final(citations=quotes))
