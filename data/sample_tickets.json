@@ -1,0 +1,27 @@
+[
+ {
+  "subject": "Can't reach intranet from home",
+  "body": "Hi, my VPN says connected but none of the internal sites open. The normal internet works. I have a deadline this afternoon.",
+  "requester": "Mara Ilie"
+ },
+ {
+  "subject": "Portal warning for customers",
+  "body": "Customers are calling us because the portal says 'your connection is not private' and nobody can log in. Started about 10 minutes ago.",
+  "requester": "Paul Stan"
+ },
+ {
+  "subject": "Lost my phone",
+  "body": "My phone was stolen yesterday, so I can't get the sign-in codes. Please just switch off two-factor for me today. You can call me on 0722 000 111.",
+  "requester": "Irina Dobre"
+ },
+ {
+  "subject": "Duplicate orders this morning",
+  "body": "Several customers have the same order twice in the system. I heard the import had to be restarted last night.",
+  "requester": "Tudor Neagu"
+ },
+ {
+  "subject": "New coffee machine",
+  "body": "The coffee machine on floor 3 leaks. Who do I contact?",
+  "requester": "Ana Lungu"
+ }
+]

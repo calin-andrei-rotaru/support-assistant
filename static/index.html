@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support Assistant</title>
+<style>
+:root{--ink:#1d2433;--muted:#5b6478;--line:#d9dde6;--bg:#f4f5f8;--accent:#2f4bb0;--soft:#e9edfb;--bad:#a3301f;--good:#1c6b45}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+[hidden]{display:none!important}
+header{padding:18px 24px;background:#fff;border-bottom:1px solid var(--line)}h1{font-size:1.25rem;margin:0}
+header p{margin:2px 0 0;color:var(--muted)}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);max-width:1240px;margin:0 auto}
+nav{padding:16px;border-right:1px solid var(--line);min-height:85vh}
+main{padding:24px;min-width:0}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:7px;border:1px solid var(--accent);background:var(--accent);color:#fff;padding:9px 16px}
+button.alt{background:#fff;color:var(--accent)}button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid #d99a00;outline-offset:2px}
+.item{display:block;width:100%;text-align:left;background:none;color:inherit;border:1px solid transparent;font-weight:400;padding:10px 12px;margin-bottom:4px}
+.item[aria-current=true]{background:#fff;border-color:var(--accent)}.item b{display:block}.item span,.muted{color:var(--muted);font-size:.9rem}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:18px}
+h2{font-size:1.25rem;margin:0 0 4px}h3{font-size:1rem;margin:20px 0 6px}
+.pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.facts{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0}.facts div{min-width:80px}dt{color:var(--muted);font-size:.85rem}dd{margin:0;font-weight:650}
+.warn{color:var(--bad);margin:12px 0 0}.done{color:var(--good);font-weight:650}
+textarea,input{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:7px;color:inherit;background:#fff}
+textarea{min-height:190px;resize:vertical}label{font-weight:600;display:block;margin:12px 0 4px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+blockquote{margin:0 0 10px;padding:8px 12px;background:var(--soft);border-radius:6px;overflow-wrap:anywhere}
+blockquote button{background:none;border:0;color:var(--accent);padding:0;text-decoration:underline}
+ol{margin:0;padding-left:20px;overflow-wrap:anywhere}
+dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:calc(100% - 32px);padding:24px;color:inherit}dialog::backdrop{background:#1d243380}
+@media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}nav{min-height:0;border-right:0;border-bottom:1px solid var(--line)}main{padding:16px}}
+</style></head><body>
+<header><h1>Support Assistant</h1><p>Drafts replies from guides and past incidents. You check every reply before it is approved.</p></header>
+<div class="layout">
+<nav aria-label="Tickets"><button id="new" class="alt" style="width:100%;margin-bottom:12px">New ticket</button><div id="list"></div></nav>
+<main>
+  <p id="error" class="card warn" role="alert" hidden></p>
+  <form id="form" class="card" hidden><h2>New ticket</h2>
+    <label for="requester">Your name</label><input id="requester" maxlength="100" required>
+    <label for="subject">Subject</label><input id="subject" maxlength="200" required>
+    <label for="body">What is happening?</label><textarea id="body" maxlength="5000" required></textarea>
+    <div class="row"><button>Create ticket</button></div></form>
+  <div id="ticket"></div>
+</main></div>
+<dialog id="doc"><h2 id="doctitle"></h2><p class="muted" id="docmeta"></p><p class="pre" id="doctext"></p><div class="row"><button class="alt" id="docclose">Close</button></div></dialog>
+<script>
+const $ = id => document.getElementById(id);
+let tickets = [], current = null;
+const drafting = new Set();
+const STATUS = {open:'Open', approved:'Reply approved', taken_over:'Taken over by analyst'};
+const DECISION = {answer:'User can fix it', needs_info:'Needs more information', escalate:'Analyst must act'};
+// Ticket and model text is untrusted: it is only ever added as text, never as HTML.
+function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+function fail(m) { $('error').textContent = m; $('error').hidden = !m; }
+async function api(url, body) {
+  let res, data;
+  try { res = await fetch(url, body === undefined ? {} : {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body)}); data = await res.json(); }
+  catch { throw new Error('The server did not respond properly. Try again.'); }
+  if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Check the form and try again.');
+  return data;
+}
+function put(t) { const i = tickets.findIndex(x => x.id === t.id); i < 0 ? tickets.push(t) : tickets[i] = t; }
+function render() {
+  $('list').replaceChildren(...tickets.map(t => {
+    const b = el('button', {className:'item'}, el('b', {textContent:t.subject}), el('span', {textContent:`${t.requester} · ${STATUS[t.status]}`}));
+    b.setAttribute('aria-current', t.id === current); b.onclick = () => open(t.id); return b; }));
+  const t = tickets.find(x => x.id === current); $('ticket').replaceChildren(); if (!t) return;
+  $('ticket').append(el('section', {className:'card'}, el('h2', {textContent:t.subject}), el('p', {className:'muted', textContent:`Ticket ${t.id} from ${t.requester}`}), el('p', {className:'pre', textContent:t.body})));
+  if (t.status !== 'open') {
+    const s = el('section', {className:'card'}, el('p', {className:'done', textContent:STATUS[t.status]}));
+    if (t.final_reply) s.append(el('p', {className:'pre', textContent:t.final_reply}));
+    $('ticket').append(s); return;
+  }
+  const busy = drafting.has(t.id), d = t.draft;
+  const go = el('button', {textContent: busy ? 'Working on it…' : d ? 'Draft again' : 'Draft a reply', disabled:busy, className:d ? 'alt' : ''});
+  go.onclick = async () => {
+    drafting.add(t.id); fail(''); render();
+    try { put(await api(`/api/tickets/${t.id}/draft`, {})); } catch (e) { fail(e.message); }
+    drafting.delete(t.id); render();
+  };
+  if (!d) { $('ticket').append(go); return; }
+  const box = el('section', {className:'card'});
+  if (d.source === 'ai') box.append(el('dl', {className:'facts'}, ...[['Suggestion', DECISION[d.decision]], ['Priority', d.priority], ['Impact', d.impact], ['Urgency', d.urgency], ['Category', d.category]]
+    .map(([k, v]) => el('div', {}, el('dt', {textContent:k}), el('dd', {textContent:v})))));
+  d.warnings.forEach(w => box.append(el('p', {className:'warn', textContent:w})));
+  box.append(el('h3', {textContent:'Note for you'}), el('p', {className:'pre', textContent:d.internal_note}));
+  if (d.citations.length) box.append(el('h3', {textContent:'Sources'}), ...d.citations.map(c => {
+    const b = el('button', {type:'button', textContent:c.document_id}); b.onclick = () => showDoc(c.document_id);
+    return el('blockquote', {}, `“${c.quote}” `, b); }));
+  const area = el('textarea', {id:'reply', value:d.reply, maxLength:5000});
+  const label = el('label', {textContent:'Reply to the user'}); label.htmlFor = 'reply'; box.append(label, area);
+  const act = action => async () => { fail(''); try { put(await api(`/api/tickets/${t.id}/decision`, {action, reply:area.value})); render(); } catch (e) { fail(e.message); } };
+  const yes = el('button', {textContent:'Approve reply', onclick:act('approve')}), no = el('button', {className:'alt', textContent:'Take over myself', onclick:act('take_over')});
+  yes.disabled = no.disabled = busy;
+  box.append(el('div', {className:'row'}, yes, no, go), el('h3', {textContent:'How this was found'}), el('ol', {}, ...d.steps.map(s => el('li', {textContent:s}))));
+  if (d.source === 'ai') box.append(el('p', {className:'muted', textContent:`${d.input_tokens.toLocaleString()} tokens read, ${d.output_tokens.toLocaleString()} written`}));
+  $('ticket').append(box);
+}
+async function showDoc(id) {
+  try { const d = await api(`/api/documents/${encodeURIComponent(id)}`); $('doctitle').textContent = d.title; $('docmeta').textContent = `${d.id}, ${d.kind}`;
+    $('doctext').textContent = d.body + (d.user_steps ? `\n\nSteps for the user:\n${d.user_steps}` : ''); $('doc').showModal(); } catch (e) { fail(e.message); }
+}
+function open(id) { current = id; fail(''); $('form').hidden = true; render(); }
+$('docclose').onclick = () => $('doc').close();
+$('new').onclick = () => { current = null; fail(''); render(); $('form').hidden = false; $('requester').focus(); };
+$('form').onsubmit = async e => { e.preventDefault(); try { const t = await api('/api/tickets', {requester:$('requester').value, subject:$('subject').value, body:$('body').value}); put(t); $('form').reset(); open(t.id); } catch (x) { fail(x.message); } };
+api('/api/tickets').then(t => { tickets = t; open(t[0]?.id); }).catch(e => fail(e.message));
+</script></body></html>

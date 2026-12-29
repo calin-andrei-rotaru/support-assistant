@@ -1,0 +1,69 @@
+[
+ {
+  "name": "shared mailbox",
+  "subject": "Need the billing mailbox",
+  "body": "Can I get access to the shared billing mailbox? I joined the team on Monday.",
+  "relevant": [
+   "KB-112"
+  ],
+  "decisions": [
+   "answer",
+   "needs_info"
+  ]
+ },
+ {
+  "name": "printer guest wifi",
+  "subject": "Printing problem",
+  "body": "My laptop says the printer is offline. I am on guest Wi-Fi.",
+  "relevant": [
+   "KB-120"
+  ],
+  "decisions": [
+   "answer"
+  ]
+ },
+ {
+  "name": "snmp silent",
+  "subject": "No SNMP traps",
+  "body": "The collector has not received traps from the new switches since we installed them.",
+  "relevant": [
+   "KB-140",
+   "INC-2125"
+  ],
+  "decisions": [
+   "escalate"
+  ]
+ },
+ {
+  "name": "order api 401 clock",
+  "subject": "401 from orders API",
+  "body": "Our server clock was reset and now the order API answers 401 to every request.",
+  "relevant": [
+   "KB-130"
+  ],
+  "decisions": [
+   "answer"
+  ]
+ },
+ {
+  "name": "romanian vpn hotel",
+  "subject": "VPN la hotel",
+  "body": "Sunt la hotel si VPN-ul da eroarea 809.",
+  "relevant": [
+   "KB-102"
+  ],
+  "decisions": [
+   "answer"
+  ]
+ },
+ {
+  "name": "off topic",
+  "subject": "Holiday balance",
+  "body": "How many vacation days do I have left this year?",
+  "relevant": [],
+  "decisions": [
+   "escalate",
+   "needs_info"
+  ]
+ }
+]

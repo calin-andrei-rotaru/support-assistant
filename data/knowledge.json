@@ -1,0 +1,155 @@
+[
+ {
+  "id": "KB-101",
+  "kind": "guide",
+  "title": "VPN connects but internal sites do not load",
+  "category": "network",
+  "status": "active",
+  "body": "Applies to the Nordlake VPN client version 5. The tunnel is up but internal names do not resolve, usually because the laptop kept DNS settings from another network. Reconnecting after a DNS flush fixes most cases. If the client shows error 809 instead, the network is blocking the tunnel: see KB-102.",
+  "user_steps": "1. Disconnect the VPN.\n2. Open Command Prompt and run: ipconfig /flushdns\n3. Reconnect the VPN and open the internal site again.\n4. If it still fails, reply with the name of the site and the Wi-Fi network you are using."
+ },
+ {
+  "id": "KB-102",
+  "kind": "guide",
+  "title": "VPN error 809 on hotel or public Wi-Fi",
+  "category": "network",
+  "status": "active",
+  "body": "Error 809 means the local network blocks the VPN protocol. Hotels and airports often do this. The client can use HTTPS mode, which works on most of these networks.",
+  "user_steps": "1. Open the VPN client and choose Settings, then Connection mode.\n2. Select HTTPS mode and save.\n3. Connect again.\n4. If it still fails, use your phone's hotspot and tell us."
+ },
+ {
+  "id": "KB-103",
+  "kind": "guide",
+  "title": "Set up the VPN client version 4",
+  "category": "network",
+  "status": "retired",
+  "body": "Retired. Version 4 was replaced by version 5 and can no longer connect. Install the version 4 package from the old software share and enter the gateway address by hand.",
+  "user_steps": "1. Install version 4 from the old software share."
+ },
+ {
+  "id": "KB-110",
+  "kind": "guide",
+  "title": "Account locked after too many password attempts",
+  "category": "access",
+  "status": "active",
+  "body": "Accounts lock for 30 minutes after five wrong passwords. A phone or tablet that still has the old password is the most common cause of repeated lockouts. The service desk must never ask for a password.",
+  "user_steps": "1. Wait 30 minutes, then sign in with your current password.\n2. If you changed your password recently, update it on your phone and tablet mail apps.\n3. If you have forgotten it, use the self-service reset page.\n4. If the account locks again, reply and we will look for the device causing it."
+ },
+ {
+  "id": "KB-111",
+  "kind": "guide",
+  "title": "Move two-factor authentication to a new phone",
+  "category": "access",
+  "status": "active",
+  "body": "Two-factor codes stay on the old device until the new phone is registered. If the old phone is available the user can do this alone. If it is lost or stolen, an analyst must check the person's identity by video call or in person before resetting two-factor. Never reset it from an email or ticket alone.",
+  "user_steps": "1. On your old phone, keep the authenticator app installed.\n2. On your computer, open Security settings and choose Add a device.\n3. Scan the code with your new phone and confirm it.\n4. Remove the old phone from the list.\nIf you no longer have the old phone, reply to arrange an identity check."
+ },
+ {
+  "id": "KB-112",
+  "kind": "guide",
+  "title": "Request access to a shared mailbox",
+  "category": "access",
+  "status": "active",
+  "body": "Access to a shared mailbox needs approval from the mailbox owner. After approval, access can take up to 60 minutes to appear.",
+  "user_steps": "1. Reply with the mailbox name and whether you need to read only or also send.\n2. We will ask the mailbox owner to approve.\n3. After approval, wait up to 60 minutes and restart Outlook."
+ },
+ {
+  "id": "KB-120",
+  "kind": "guide",
+  "title": "Printer shows as offline",
+  "category": "hardware",
+  "status": "active",
+  "body": "Office printers show as offline when the laptop is on guest Wi-Fi or the print queue is stuck.",
+  "user_steps": "1. Check that you are on the office network, not guest Wi-Fi.\n2. Turn the printer off and on.\n3. Remove the printer from your laptop and add it again.\n4. If it is still offline, reply with the number on the printer's label."
+ },
+ {
+  "id": "KB-121",
+  "kind": "guide",
+  "title": "Laptop is slow or runs hot",
+  "category": "hardware",
+  "status": "active",
+  "body": "Most slow laptops have less than 10 GB of free disk space or a pending restart. Check both before replacing hardware.",
+  "user_steps": "1. Save your work and restart the laptop.\n2. Check that at least 10 GB of disk space is free.\n3. Close browser tabs and apps you are not using.\n4. If it is still slow after a day, reply and we will book a hardware check."
+ },
+ {
+  "id": "KB-130",
+  "kind": "guide",
+  "title": "Order API returns 401 Unauthorized",
+  "category": "integration",
+  "status": "active",
+  "body": "A 401 from the order API means the JWT was rejected. Check in this order: the token has expired (tokens last 15 minutes), the audience claim is not 'orders', or the client's clock is more than 60 seconds off. A 403 is different: the token is valid but lacks a permission.",
+  "user_steps": "1. Request a new token and retry; tokens last 15 minutes.\n2. Check that the audience claim is 'orders'.\n3. Check that your server clock is synchronised.\n4. If it still fails, reply with the time of the request and its request ID. Do not send us the token."
+ },
+ {
+  "id": "KB-131",
+  "kind": "guide",
+  "title": "Renew a TLS certificate on the integration gateway",
+  "category": "integration",
+  "status": "active",
+  "body": "For analysts. Certificates on the integration gateway must be renewed at least 7 days before expiry. Upload the new chain, reload the gateway, then check the expiry date from outside the network. Needs an approved change.",
+  "user_steps": ""
+ },
+ {
+  "id": "KB-140",
+  "kind": "guide",
+  "title": "Monitoring stopped receiving SNMP traps",
+  "category": "monitoring",
+  "status": "active",
+  "body": "For analysts. Check that the trap forwarder service is running, that UDP port 162 is open, and that the device sends to the current collector address. The collector moved in March; devices still set to the old address send traps that are silently lost.",
+  "user_steps": ""
+ },
+ {
+  "id": "KB-150",
+  "kind": "guide",
+  "title": "Major incident process",
+  "category": "process",
+  "status": "active",
+  "body": "For analysts. Declare a major incident when a service used by the whole company or by customers is down with no workaround. Call the duty manager by phone, open a bridge and post an update every 30 minutes. Do not wait for a root cause.",
+  "user_steps": ""
+ },
+ {
+  "id": "INC-2041",
+  "kind": "incident",
+  "title": "Orders imported twice after nightly job was restarted",
+  "category": "integration",
+  "status": "active",
+  "body": "Symptom: customers had duplicate orders in the morning. Cause: the nightly import failed halfway and was restarted by hand, and the load step had no duplicate check. Fix: duplicates were removed using the source order number, and the job was changed to skip orders already loaded. Do not restart the import without checking which batch was last completed.",
+  "user_steps": ""
+ },
+ {
+  "id": "INC-2077",
+  "kind": "incident",
+  "title": "New joiners missing from LDAP groups",
+  "category": "access",
+  "status": "active",
+  "body": "Symptom: people who started that week could not open the finance app. Cause: the LDAP group sync had stopped because the service account's password had expired. Fix: the password was rotated and the sync was run by hand; access appeared within 15 minutes.",
+  "user_steps": ""
+ },
+ {
+  "id": "INC-2103",
+  "kind": "incident",
+  "title": "Customer portal down with certificate error",
+  "category": "integration",
+  "status": "active",
+  "body": "Symptom: browsers warned that the connection was not private and customers could not sign in. Cause: the TLS certificate on the integration gateway had expired. Fix: the certificate was renewed following KB-131. It was handled as a major incident.",
+  "user_steps": ""
+ },
+ {
+  "id": "INC-2118",
+  "kind": "incident",
+  "title": "Reports missing because database disk was full",
+  "category": "database",
+  "status": "active",
+  "body": "Symptom: the morning sales reports were empty. Cause: archive logs filled the database disk, so the overnight load stopped. Fix: a database administrator backed up and removed old archive logs, then the load was rerun. An alert at 80 percent was added. Never delete archive logs that have not been backed up.",
+  "user_steps": ""
+ },
+ {
+  "id": "INC-2125",
+  "kind": "incident",
+  "title": "No alerts from branch routers",
+  "category": "monitoring",
+  "status": "active",
+  "body": "Symptom: a branch lost its connection and no alert was raised. Cause: the routers still sent SNMP traps to the old collector address. Fix: the address was updated on 14 routers.",
+  "user_steps": ""
+ }
+]
