@@ -196,9 +196,9 @@ OPENS = {"role": "assistant", "tool_calls": [{"function": {"name": "open_documen
 DONE = {"role": "assistant", "content": "ok"}
 
 
-def local(kb, *replies):
+def local(kb, *replies, subject="VPN", body="sites"):
     client = ScriptedOllama(*[r if "role" in r else {"role": "assistant", "content": r["content"][0]["text"]} for r in replies])
-    return draft_ticket(kb, "VPN", "sites", OllamaAgent(kb, client)), client
+    return draft_ticket(kb, subject, body, OllamaAgent(kb, client)), client
 
 
 def test_customer_problems_are_never_low_urgency(kb):
@@ -209,7 +209,8 @@ def test_customer_problems_are_never_low_urgency(kb):
 
 
 def test_answer_to_a_ticket_about_nothing_becomes_a_question(kb):
-    draft, client = local(kb, OPENS, DONE, final(about=" ", affected="customers"), {"role": "assistant", "content": "Which device is it?"})
+    draft, client = local(kb, OPENS, DONE, final(about=" ", affected="customers"),
+                          {"role": "assistant", "content": "Which device is it?"}, subject="Error again", body="Please fix it")
     assert draft.decision == "needs_info" and draft.priority == "P3" and draft.reply == "Which device is it?" and draft.warnings
     assert "KB-101" not in json.dumps(client.calls[-1]["messages"])
 
@@ -230,3 +231,12 @@ def test_quote_stopped_by_the_limit_keeps_whole_sentences(kb):
     real = kb.documents["KB-101"].body[:290].rsplit(" ", 1)[0]
     draft, _ = local(kb, OPENS, DONE, final(citations=[{"document_id": "KB-101", "quote": (real + " brok").ljust(300, "x")}]))
     assert draft.decision == "answer" and draft.citations[0].quote.endswith(".") and not draft.warnings
+
+
+def test_code_notices_what_the_model_missed(kb):
+    draft, _ = local(kb, OPENS, DONE, final(affected="one_person", can_work="yes"), body="A partner cannot open our sites")
+    assert draft.affected == "customers" and draft.priority == "P2"
+    draft, _ = local(kb, OPENS, DONE, final(affected="one_person"), subject="VPN client", body="My VPN client is broken")
+    assert draft.affected == "one_person"
+    draft, _ = local(kb, OPENS, DONE, final(about=""), body="internal sites do not load")
+    assert draft.decision == "answer"

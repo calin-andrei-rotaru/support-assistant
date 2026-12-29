@@ -168,6 +168,18 @@ class AgentError(Exception):
     pass
 
 
+# Small models miss these now and then, so code looks for them too. It can only raise the priority.
+# Plurals only for "clients" and "clienții", because "the VPN client" is a program.
+OUTSIDERS = re.compile(r"\b(customers?|clients|partners?|clien[țţt]i\w*|partener\w*)\b", re.I)
+GENERIC = {"error", "errors", "with", "after", "from", "many", "missing", "shows", "past"}
+
+
+def _names_something(ticket: str, titles: list[str]) -> bool:
+    """True if the ticket shares a telling word, such as laptop or account, with a cited document's title."""
+    words = {w for w in re.findall(r"[a-z]{4,}|vpn|api", " ".join(titles).lower())} - GENERIC
+    return bool(words & set(re.findall(r"\w+", ticket.lower())))
+
+
 def _squash(text: str) -> str:
     return " ".join(text.split()).casefold()
 
@@ -202,7 +214,7 @@ class SupportAgent:
             return "No active document has that ID.", True
         return "Unknown tool.", True
 
-    def _check(self, model: ModelDraft, opened, steps, tokens_in, tokens_out) -> Draft:
+    def _check(self, model: ModelDraft, ticket: str, opened, steps, tokens_in, tokens_out) -> Draft:
         """Trust nothing the model says about its sources: every quote is looked up."""
         valid, warnings = [], []
         for c in model.citations:
@@ -222,10 +234,14 @@ class SupportAgent:
             decision = "escalate"
             warnings.append("No cited guide has steps for the user, so it was changed from answer to escalate.")
         fields = model.model_dump() | {"decision": decision, "citations": valid}
-        impact, urgency = IMPACT[model.affected], URGENCY[model.can_work]
-        if model.affected == "customers" and urgency == "low":
+        if OUTSIDERS.search(ticket):
+            fields["affected"] = "customers"
+        if not model.about.strip() and _names_something(ticket, [self.kb.documents[c.document_id].title for c in valid]):
+            fields["about"] = "see citations"
+        impact, urgency = IMPACT[fields["affected"]], URGENCY[model.can_work]
+        if fields["affected"] == "customers" and urgency == "low":
             urgency = "medium"  # A problem that reaches customers is never low urgency.
-        if not model.about.strip():
+        if not fields["about"].strip():
             impact = urgency = "medium"  # Nobody knows yet what this is about.
         return Draft(**fields, impact=impact, urgency=urgency, priority=priority(impact, urgency), source="ai", warnings=warnings,
                      steps=steps, input_tokens=tokens_in, output_tokens=tokens_out)
@@ -288,7 +304,7 @@ class OllamaAgent(SupportAgent):
                 messages.append({"role": "tool", "tool_name": call.function.name, "content": content})
         messages.append({"role": "user", "content": WRITE_NOW})
         message = ask(format=local_schema())
-        draft = self._check(ModelDraft.model_validate_json(message.content or ""), opened, steps, *used)
+        draft = self._check(ModelDraft.model_validate_json(message.content or ""), f"{subject} {body}", opened, steps, *used)
         rewrite = HANDOVER if draft.decision == "escalate" else None
         if not draft.about.strip() and draft.decision == "answer":
             draft.decision, rewrite = "needs_info", ASK_MORE
@@ -346,7 +362,7 @@ class ClaudeAgent(SupportAgent):
                 raise AgentError(f"stopped early: {response.stop_reason}")
 
             text = next((b.text for b in reversed(response.content) if b.type == "text"), "")
-            return self._check(ModelDraft.model_validate_json(text), opened, steps, tokens_in, tokens_out)
+            return self._check(ModelDraft.model_validate_json(text), f"{subject} {body}", opened, steps, tokens_in, tokens_out)
         raise AgentError("too many steps")
 
 

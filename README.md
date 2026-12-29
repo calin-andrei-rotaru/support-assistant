@@ -54,7 +54,7 @@ On Windows PowerShell, run `$env:AI_PROVIDER = "ollama"` first, then `uvicorn ap
 ```bash
 python -m pytest
 python -m evals.run_eval               # search only
-python -m evals.run_eval --ai ollama   # also runs the agent on 39 tickets, free
+python -m evals.run_eval --ai ollama   # also runs the agent on 47 tickets, free
 ```
 
 **These results are from the previous version.** Failed drafts, customer priorities and guessing have been worked on since. A new run is in progress, with a new holdout set.
